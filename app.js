@@ -833,7 +833,7 @@ document.addEventListener("keydown",event=>{
   setFileActionsMenu(false);saveBtn.focus();
  }
 });
-async function loadItems(){try{const [r,tr]=await Promise.all([fetch("data/items.json?v=20261206-terraria-145-stack-rules"),fetch("data/terrasavr-categories.json?v=20261206-items-by-id-book149-v1").catch(()=>null)]);if(!r.ok)throw new Error("Missing database");const d=await r.json();items=Array.isArray(d)?d:Object.values(d);items.forEach(item=>{item.maxStackSize=maxStackForItem(item.id);});byId=new Map(items.map(x=>[Number(x.id),x]));inventoryConfigureTerrasavrTree(tr&&tr.ok?await tr.json():null);inventoryCategoryIndex=null;inventoryCategoryCounts=null;buildInventoryCategoryIndex();if(player){render();drawPreview();renderItemResults(document.getElementById("itemSearch")?.value||"");}}catch(e){console.error(e);note("Missing data/items.json","warning");}}
+async function loadItems(){try{const r=await fetch("data/items.json?v=20261206-terraria-145-stack-rules");if(!r.ok)throw new Error("Missing database");const d=await r.json();items=Array.isArray(d)?d:Object.values(d);items.forEach(item=>{item.maxStackSize=maxStackForItem(item.id);});byId=new Map(items.map(x=>[Number(x.id),x]));inventoryConfigureTerrasavrTree(null);inventoryCategoryIndex=null;inventoryCategoryCounts=null;buildInventoryCategoryIndex();if(player){render();drawPreview();renderItemResults(document.getElementById("itemSearch")?.value||"");}}catch(e){console.error(e);note("Missing data/items.json","warning");}}
 function colorHex(c){c=c||{};return "#"+[c.R,c.G,c.B].map(n=>Math.max(0,Math.min(255,Number(n)||0)).toString(16).padStart(2,"0")).join("");}
 let hairGalleryRenderSeq=0;
 function updateHairStyleGallerySelection(){
