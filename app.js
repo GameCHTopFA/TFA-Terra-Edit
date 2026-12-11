@@ -1512,7 +1512,7 @@ document.addEventListener("error",event=>{const img=event.target,path=img instan
  if(!/^assets\/terraria\//i.test(path))return;
  img.dataset.tfaTerrariaSrc=path;
  const url=terrariaLocalAssetURL(path);
- if(url&&img.src!==url){img.dataset.tfaFallback="";img.src=url;}
+ if(url&&img.src!==url){img.dataset.tfaFallback="";img.src=url;}else if(!url&&img.dataset.tfaFallback!=="1"){img.dataset.tfaFallback="1";img.onerror=null;img.src=terrariaFallbackImageData(img);}
 }
 function bindTerrariaImages(root=document){
  if(root instanceof HTMLImageElement){bindTerrariaImage(root);return;}
@@ -1522,12 +1522,12 @@ const terrariaImageObserver=new MutationObserver(records=>records.forEach(record
  if(record.type==="attributes")bindTerrariaImage(record.target);
  else record.addedNodes.forEach(node=>{if(node.nodeType===1)bindTerrariaImages(node);});
 }));
-terrariaImageObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});const TERRARIA_ASSET_VERSION="20261206-fcg-item353-icon";
+terrariaImageObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});bindTerrariaImages(document);const TERRARIA_ASSET_VERSION="20261206-fcg-item353-icon";
 function itemIconHTML(id,className="item-icon"){
  const itemId=Number(id)||0;if(itemId<=0)return "";
  const animated=ANIMATED_ITEM_IDS.has(itemId);
  const baseSrc=itemId===353?"assets/terraria/Items/Item_353_Icon.png":animated?"assets/terraria/ItemAnimations/Item_"+itemId+".gif":"assets/terraria/Items/Item_"+itemId+".png";
- const src=terrariaLocalAssetURL(baseSrc)||baseSrc+"?assets="+TERRARIA_ASSET_VERSION;
+ const src=terrariaLocalAssetURL(baseSrc)||terrariaFallbackImageData({dataset:{itemId:String(itemId)},className:className});
  const classes=className+(animated?" animated-item-icon":"")+" terraria-item-sprite";
  const frameClass="terraria-"+className+"-frame";
  return '<span class="terraria-item-icon-frame '+frameClass+'"><img class="'+classes+'" data-item-id="'+itemId+'" data-animated="'+String(animated)+'" data-tfa-terraria-src="'+baseSrc+'" src="'+src+'" alt="" loading="eager" decoding="async" onerror="window.tfaHandleTerrariaImageError(this)"></span>';
@@ -2577,7 +2577,7 @@ function renderSpawn(){
 
 async function loadTexture(path){
  if(textureCache.has(path))return textureCache.get(path);
- const assetURL=terrariaLocalAssetURL(path)||path+(path.includes("?")?"&":"?")+"assets="+TERRARIA_ASSET_VERSION;
+ const assetURL=terrariaLocalAssetURL(path);if(!assetURL){const missing=Promise.resolve(null);textureCache.set(path,missing);return missing;}
  const p=new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=assetURL;});
  textureCache.set(path,p);return p;
 }
