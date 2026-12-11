@@ -634,8 +634,7 @@ function prefixStatsButtonHTML(itemId,prefixId,canUse){
 
 function formatSize(n){return n>=1048576?(n/1048576).toFixed(2)+" MB":(n/1024).toFixed(1)+" KB";}
 function changed(){dirty=true;updateStatus();}
-function updateStatus(){const message=busy?"กำลังประมวลผล…":dirty?"มีการแก้ไขที่ยังไม่บันทึก":player?"เปิดไฟล์แล้ว · ไม่มีการแก้ไขค้าง":"TFA Terra-Edit · พร้อมใช้งาน";status.textContent=typeof translateWebText==="function"?translateWebText(message):message;saveBtn.disabled=!player||busy;const label=document.getElementById("fileActionsLabel");if(label)label.textContent="Export";}
-function base64Of(file){return new Promise((resolve,reject)=>{const r=new FileReader();r.onerror=()=>reject(new Error("อ่านไฟล์ไม่สำเร็จ"));r.onload=()=>{const a=new Uint8Array(r.result);let s="";for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));resolve(btoa(s));};r.readAsArrayBuffer(file);});}
+function updateStatus(){const message=!wasmReady?"กำลังโหลดตัวแก้ไขในเบราว์เซอร์…":busy?"กำลังประมวลผล…":dirty?"มีการแก้ไขที่ยังไม่บันทึก":player?"เปิดไฟล์แล้ว · ไม่มีการแก้ไขค้าง":"TFA Terra-Edit · พร้อมใช้งาน";status.textContent=typeof translateWebText==="function"?translateWebText(message):message;saveBtn.disabled=!player||busy;const label=document.getElementById("fileActionsLabel");if(label)label.textContent="Export";}
 async function openFile(){
  if(typeof window.showOpenFilePicker!=="function"){input.click();return;}
  try{
