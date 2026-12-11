@@ -1472,15 +1472,65 @@ function updateEquipmentPreviewToggle(){
 }
 function arr(g){return Array.isArray(player[g])?player[g]:[];}
 const ANIMATED_ITEM_IDS=new Set([71,3453,75,73,3454,3455,74,5644,72,575,547,520,548,521,549,3581,3580]);
-const TERRARIA_ASSET_VERSION="20261206-fcg-item353-icon";
+const TERRARIA_LOCAL_ASSETS=new Map(),TERRARIA_LOCAL_OBJECT_URLS=new Map();
+function terrariaAssetKeyFromFile(file){
+ const relative=(file.webkitRelativePath||"").replace(/\\/g,"/");
+ const match=relative.match(/(?:^|\/)terraria\/(.+)$/i);
+ return match?match[1].toLowerCase():"";
+}
+function terrariaLocalAssetURL(path){
+ const clean=String(path||"").split("?")[0],match=clean.match(/^assets\/terraria\/(.+)$/i);
+ if(!match)return "";
+ const key=match[1].replace(/\\/g,"/").toLowerCase(),file=TERRARIA_LOCAL_ASSETS.get(key);
+ if(!file)return "";
+ if(!TERRARIA_LOCAL_OBJECT_URLS.has(key))TERRARIA_LOCAL_OBJECT_URLS.set(key,URL.createObjectURL(file));
+ return TERRARIA_LOCAL_OBJECT_URLS.get(key);
+}
+function terrariaFallbackImageData(img){
+ const id=Number(img.dataset.itemId)||0,item=byId.get(id),tags=Array.isArray(item?.categoryTags)?item.categoryTags:[];
+ const cls=String(img.className||"");
+ let glyph='<path d="M32 10 39 25 55 27 43 38 46 54 32 46 18 54 21 38 9 27 25 25Z"/>';
+ if(cls.includes("inventory-delete-icon"))glyph='<path d="M15 21h34M25 21v-6h14v6M20 21l3 33h18l3-33M28 29v17M36 29v17"/>';
+ else if(cls.includes("inventory-favorite-icon"))glyph='<path d="m32 10 7 14 15 2-11 11 3 16-14-8-14 8 3-16-11-11 15-2Z"/>';
+ else if(tags.includes("class_melee"))glyph='<path d="m42 10 12 12-23 23-12-12ZM18 38l8 8-9 9-8-8Z"/>';
+ else if(tags.includes("consumables_all"))glyph='<path d="M25 9h14v9l6 7v26H19V25l6-7ZM25 18h14M20 35h24"/>';
+ else if(tags.includes("placeables_all"))glyph='<path d="m10 23 22-12 22 12-22 12ZM10 23v25l22 12V35ZM54 23v25L32 60"/>';
+ const hue=(id*37+205)%360;
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="9" fill="hsl('+hue+' 22% 20%)" stroke="#596575" stroke-width="2"/><g fill="none" stroke="#d2dce8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">'+glyph+'</g></svg>';
+ return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+}
+function tfaHandleTerrariaImageError(img){
+ if(!(img instanceof HTMLImageElement)||img.dataset.tfaFallback==="1")return;
+ const path=img.dataset.tfaTerrariaSrc||img.getAttribute("src")||"";
+ if(!/^assets\/terraria\//i.test(path))return;
+ img.dataset.tfaTerrariaSrc=path.split("?")[0];img.dataset.tfaFallback="1";img.onerror=null;img.src=terrariaFallbackImageData(img);
+}
+window.tfaHandleTerrariaImageError=tfaHandleTerrariaImageError;
+document.addEventListener("error",event=>{const img=event.target,path=img instanceof HTMLImageElement?(img.dataset.tfaTerrariaSrc||img.getAttribute("src")||""):"";if(/^assets\/terraria\//i.test(path)){tfaHandleTerrariaImageError(img);event.stopImmediatePropagation();}},true);function bindTerrariaImage(img){
+ if(!(img instanceof HTMLImageElement))return;
+ const raw=img.dataset.tfaTerrariaSrc||img.getAttribute("src")||"",path=raw.split("?")[0];
+ if(!/^assets\/terraria\//i.test(path))return;
+ img.dataset.tfaTerrariaSrc=path;
+ const url=terrariaLocalAssetURL(path);
+ if(url&&img.src!==url){img.dataset.tfaFallback="";img.src=url;}
+}
+function bindTerrariaImages(root=document){
+ if(root instanceof HTMLImageElement){bindTerrariaImage(root);return;}
+ if(root?.querySelectorAll)root.querySelectorAll("img").forEach(bindTerrariaImage);
+}
+const terrariaImageObserver=new MutationObserver(records=>records.forEach(record=>{
+ if(record.type==="attributes")bindTerrariaImage(record.target);
+ else record.addedNodes.forEach(node=>{if(node.nodeType===1)bindTerrariaImages(node);});
+}));
+terrariaImageObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["src"]});const TERRARIA_ASSET_VERSION="20261206-fcg-item353-icon";
 function itemIconHTML(id,className="item-icon"){
  const itemId=Number(id)||0;if(itemId<=0)return "";
  const animated=ANIMATED_ITEM_IDS.has(itemId);
  const baseSrc=itemId===353?"assets/terraria/Items/Item_353_Icon.png":animated?"assets/terraria/ItemAnimations/Item_"+itemId+".gif":"assets/terraria/Items/Item_"+itemId+".png";
- const src=baseSrc+"?assets="+TERRARIA_ASSET_VERSION;
+ const src=terrariaLocalAssetURL(baseSrc)||baseSrc+"?assets="+TERRARIA_ASSET_VERSION;
  const classes=className+(animated?" animated-item-icon":"")+" terraria-item-sprite";
  const frameClass="terraria-"+className+"-frame";
- return '<span class="terraria-item-icon-frame '+frameClass+'"><img class="'+classes+'" data-item-id="'+itemId+'" data-animated="'+String(animated)+'" src="'+src+'" alt="" loading="eager" decoding="async" onerror="if(this.dataset.fallback!==\'1\'){this.dataset.fallback=\'1\';this.src=\'assets/terraria/Items/Item_\'+this.dataset.itemId+\'.png?assets='+TERRARIA_ASSET_VERSION+'\';}else{this.onerror=null;this.src=\'assets/terraria/Items/Item_Missing.svg?assets='+TERRARIA_ASSET_VERSION+'\';}"></span>';
+ return '<span class="terraria-item-icon-frame '+frameClass+'"><img class="'+classes+'" data-item-id="'+itemId+'" data-animated="'+String(animated)+'" data-tfa-terraria-src="'+baseSrc+'" src="'+src+'" alt="" loading="eager" decoding="async" onerror="window.tfaHandleTerrariaImageError(this)"></span>';
 }
 function equipmentSlotPlaceholderFrame(g,i){
  if(g==="Armor"){
@@ -2527,7 +2577,7 @@ function renderSpawn(){
 
 async function loadTexture(path){
  if(textureCache.has(path))return textureCache.get(path);
- const assetURL=path+(path.includes("?")?"&":"?")+"assets="+TERRARIA_ASSET_VERSION;
+ const assetURL=terrariaLocalAssetURL(path)||path+(path.includes("?")?"&":"?")+"assets="+TERRARIA_ASSET_VERSION;
  const p=new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=assetURL;});
  textureCache.set(path,p);return p;
 }
@@ -3555,7 +3605,60 @@ applyWebSettings();
 observeWebTranslations();
 Object.assign(WEB_TEXT,{"Browser Edition · Go WebAssembly":"Browser Edition · Go WebAssembly","ไฟล์จะถูกประมวลผลภายในเบราว์เซอร์ของคุณ":"Your file is processed locally in this browser","Loading in-browser editor…":"Loading in-browser editor…","Go WebAssembly ready · Files stay on this device":"Go WebAssembly ready · Files stay on this device","WebAssembly failed to load":"WebAssembly failed to load"});
 Object.assign(WEB_TEXT_TH,{"Your file is processed locally in this browser":"ไฟล์ของคุณจะถูกประมวลผลภายในเบราว์เซอร์นี้","Browser Edition · Go WebAssembly":"เว็บแอป · Go WebAssembly","Loading in-browser editor…":"กำลังโหลดตัวแก้ไขในเบราว์เซอร์…","Go WebAssembly ready · Files stay on this device":"Go WebAssembly พร้อมใช้งาน · ไฟล์อยู่ภายในอุปกรณ์นี้","WebAssembly failed to load":"โหลด WebAssembly ไม่สำเร็จ"});
-loadItems();initializeWASM();setZoom(1);updateStatus();
+const terrariaAssetsInput=document.getElementById("terrariaAssetsInput");
+const terrariaAssetsButton=document.getElementById("loadTerrariaAssetsBtn");
+const terrariaAssetsStatus=document.getElementById("terrariaAssetsStatus");
+function setTerrariaAssetsStatus(en,th){if(terrariaAssetsStatus)terrariaAssetsStatus.textContent=WEB_SETTINGS.lang==="th"?th:en;}
+function applyTerrariaAssetsLabels(){
+ const thai=WEB_SETTINGS.lang==="th";
+ document.getElementById("terrariaAssetsLabel").textContent=thai?"รูปภาพ Terraria ในเครื่อง":"Terraria textures";
+ terrariaAssetsButton.textContent=thai?"เลือกโฟลเดอร์ Texture":"Load local textures";
+ if(TERRARIA_LOCAL_ASSETS.size)setTerrariaAssetsStatus(TERRARIA_LOCAL_ASSETS.size.toLocaleString()+" local texture files ready. Stored on this device.","โหลดรูปภาพแล้ว "+TERRARIA_LOCAL_ASSETS.size.toLocaleString()+" ไฟล์ และเก็บไว้ในเบราว์เซอร์เครื่องนี้");
+ else setTerrariaAssetsStatus("Images stay on this device. Nothing is uploaded.","รูปภาพอยู่ในเครื่องนี้เท่านั้น ไม่มีการอัปโหลด");
+}
+function openTerrariaAssetDB(){
+ return new Promise((resolve,reject)=>{
+  if(!window.indexedDB){reject(new Error("IndexedDB unavailable"));return;}
+  const req=indexedDB.open("tfa-terra-edit-local-assets",1);
+  req.onupgradeneeded=()=>req.result.createObjectStore("textures",{keyPath:"path"});
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+}
+async function saveTerrariaAssetFiles(entries){
+ const db=await openTerrariaAssetDB();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction("textures","readwrite"),store=tx.objectStore("textures");store.clear();
+  entries.forEach(entry=>store.put({path:entry.path,file:entry.file}));
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Asset cache write aborted"));
+ });
+ db.close();
+}
+async function restoreTerrariaAssets(){
+ try{
+  const db=await openTerrariaAssetDB();
+  const rows=await new Promise((resolve,reject)=>{
+   const req=db.transaction("textures","readonly").objectStore("textures").getAll();
+   req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);
+  });
+  db.close();rows.forEach(row=>{if(row.file)TERRARIA_LOCAL_ASSETS.set(row.path,row.file);});
+  if(TERRARIA_LOCAL_ASSETS.size){textureCache.clear();bindTerrariaImages(document);applyTerrariaAssetsLabels();if(player){render();drawPreview();}}
+ }catch(error){console.warn("Local Terraria texture cache unavailable",error);}
+}terrariaAssetsButton.addEventListener("click",()=>terrariaAssetsInput.click());
+terrariaAssetsInput.addEventListener("change",async()=>{
+ const entries=Array.from(terrariaAssetsInput.files||[]).map(file=>({path:terrariaAssetKeyFromFile(file),file})).filter(entry=>entry.path&&/\.(png|gif|svg|webp)$/i.test(entry.file.name));
+ const itemCount=entries.filter(entry=>entry.path.startsWith("items/item_")).length;
+ if(itemCount<1){setTerrariaAssetsStatus("Choose the Terraria folder containing Items/Item_*.png.","กรุณาเลือกโฟลเดอร์ terraria ที่มี Items/Item_*.png");terrariaAssetsInput.value="";return;}
+ TERRARIA_LOCAL_OBJECT_URLS.forEach(url=>URL.revokeObjectURL(url));TERRARIA_LOCAL_OBJECT_URLS.clear();TERRARIA_LOCAL_ASSETS.clear();
+ entries.forEach(entry=>TERRARIA_LOCAL_ASSETS.set(entry.path,entry.file));textureCache.clear();
+ bindTerrariaImages(document);if(player){render();drawPreview();}
+ setTerrariaAssetsStatus("Loaded "+entries.length.toLocaleString()+" local texture files. Saving on this device…","โหลดรูปภาพ "+entries.length.toLocaleString()+" ไฟล์ กำลังบันทึกไว้ในเครื่อง…");
+ try{await saveTerrariaAssetFiles(entries);setTerrariaAssetsStatus("Loaded and saved "+entries.length.toLocaleString()+" local texture files.","โหลดและบันทึกรูปภาพ "+entries.length.toLocaleString()+" ไฟล์แล้ว");}
+ catch(error){console.warn("Could not persist local Terraria textures",error);setTerrariaAssetsStatus("Loaded for this session; browser storage could not save the pack.","โหลดรูปภาพสำหรับเซสชันนี้แล้ว แต่เบราว์เซอร์บันทึกถาวรไม่ได้");}
+ terrariaAssetsInput.value="";
+});
+webLanguage.addEventListener("change",applyTerrariaAssetsLabels);
+applyTerrariaAssetsLabels();
+restoreTerrariaAssets();loadItems();initializeWASM();setZoom(1);updateStatus();
 Object.assign(WEB_TEXT_TH,{"Extra accessory slot":"\u0e0a\u0e48\u0e2d\u0e07\u0e40\u0e2a\u0e23\u0e34\u0e21","Biome torches":"\u0e04\u0e1a\u0e40\u0e1e\u0e25\u0e34\u0e07\u0e44\u0e1a\u0e42\u0e2d\u0e21","PVE deaths":"\u0e08\u0e33\u0e19\u0e27\u0e19\u0e04\u0e23\u0e31\u0e49\u0e07\u0e17\u0e35\u0e48\u0e15\u0e32\u0e22\u0e08\u0e32\u0e01 PvE"});
 
 Object.assign(WEB_TEXT_TH,{"Skin variant":"รูปแบบตัวละคร","Hair style":"ทรงผม","Hair Dye":"สีย้อมผม","Profile":"โปรไฟล์","Progress":"ความคืบหน้า","Stats":"ค่าสถานะ"});

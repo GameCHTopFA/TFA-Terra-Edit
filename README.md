@@ -22,6 +22,9 @@ This repository is already a static build. Vercel only needs to publish the file
 
 The Go parser and exporter run as WebAssembly inside the visitor's browser. Player-file bytes are read into browser memory and are not uploaded to an application API.
 
+## Load local Terraria textures
+
+The public release intentionally omits extracted Terraria textures. To use full item icons and character previews, open **Settings → Load local textures** and select a locally available assets/terraria folder. The browser stores the selected files in IndexedDB on that device; files are not uploaded. Without a local texture pack, fallback icons are shown instead of broken-image placeholders.
 ## Source separation
 
 - Private source: https://github.com/GameCHTopFA/TFA-Terra-Edit

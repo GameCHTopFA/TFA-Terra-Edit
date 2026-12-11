@@ -10751,3 +10751,10 @@ select.app-select-native{
 .body.has-player:not(.character-profile-active) .storage-slot-structure>.bank-selected-editor .inventory-stack-adjust-button.inventory-stack-adjust-step{
  font:700 18px/1 var(--terra-font-family)!important;
 }
+
+/* Local-only Terraria texture picker */
+#webSettingsMenu.web-settings-menu{width:min(300px,calc(100vw - 28px))}
+.web-assets-setting{display:grid;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);color:var(--secondary);font-size:var(--ui-font-sm)}
+.web-assets-setting>span{font-weight:600;color:var(--heading)}
+.web-assets-setting .terraria-assets-button{width:100%;height:auto;min-height:32px;padding:7px 10px;white-space:normal}
+.web-assets-setting p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
