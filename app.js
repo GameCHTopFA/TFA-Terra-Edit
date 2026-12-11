@@ -1486,7 +1486,12 @@ function terrariaLocalAssetURL(path){
  if(!TERRARIA_LOCAL_OBJECT_URLS.has(key))TERRARIA_LOCAL_OBJECT_URLS.set(key,URL.createObjectURL(file));
  return TERRARIA_LOCAL_OBJECT_URLS.get(key);
 }
-function terrariaFallbackImageData(img){
+function terrariaStaticAssetURL(path){
+ if(window.TFA_STATIC_TERRARIA_ASSETS!==true)return "";
+ const clean=String(path||"").split("?")[0];
+ return /^assets\/terraria\//i.test(clean)?clean:"";
+}
+function terrariaResolvedAssetURL(path){return terrariaLocalAssetURL(path)||terrariaStaticAssetURL(path);}function terrariaFallbackImageData(img){
  const id=Number(img.dataset.itemId)||0,item=byId.get(id),tags=Array.isArray(item?.categoryTags)?item.categoryTags:[];
  const cls=String(img.className||"");
  let glyph='<path d="M32 10 39 25 55 27 43 38 46 54 32 46 18 54 21 38 9 27 25 25Z"/>';
@@ -1511,8 +1516,8 @@ document.addEventListener("error",event=>{const img=event.target,path=img instan
  const raw=img.dataset.tfaTerrariaSrc||img.getAttribute("src")||"",path=raw.split("?")[0];
  if(!/^assets\/terraria\//i.test(path))return;
  img.dataset.tfaTerrariaSrc=path;
- const url=terrariaLocalAssetURL(path);
- if(url&&img.src!==url){img.dataset.tfaFallback="";img.src=url;}else if(!url&&img.dataset.tfaFallback!=="1"){img.dataset.tfaFallback="1";img.onerror=null;img.src=terrariaFallbackImageData(img);}
+ const url=terrariaResolvedAssetURL(path);
+ if(url&&img.getAttribute("src")!==url){img.dataset.tfaFallback="";img.src=url;}else if(!url&&img.dataset.tfaFallback!=="1"){img.dataset.tfaFallback="1";img.onerror=null;img.src=terrariaFallbackImageData(img);}
 }
 function bindTerrariaImages(root=document){
  if(root instanceof HTMLImageElement){bindTerrariaImage(root);return;}
@@ -1527,7 +1532,7 @@ function itemIconHTML(id,className="item-icon"){
  const itemId=Number(id)||0;if(itemId<=0)return "";
  const animated=ANIMATED_ITEM_IDS.has(itemId);
  const baseSrc=itemId===353?"assets/terraria/Items/Item_353_Icon.png":animated?"assets/terraria/ItemAnimations/Item_"+itemId+".gif":"assets/terraria/Items/Item_"+itemId+".png";
- const src=terrariaLocalAssetURL(baseSrc)||terrariaFallbackImageData({dataset:{itemId:String(itemId)},className:className});
+ const src=terrariaResolvedAssetURL(baseSrc)||terrariaFallbackImageData({dataset:{itemId:String(itemId)},className:className});
  const classes=className+(animated?" animated-item-icon":"")+" terraria-item-sprite";
  const frameClass="terraria-"+className+"-frame";
  return '<span class="terraria-item-icon-frame '+frameClass+'"><img class="'+classes+'" data-item-id="'+itemId+'" data-animated="'+String(animated)+'" data-tfa-terraria-src="'+baseSrc+'" src="'+src+'" alt="" loading="eager" decoding="async" onerror="window.tfaHandleTerrariaImageError(this)"></span>';
@@ -2577,7 +2582,7 @@ function renderSpawn(){
 
 async function loadTexture(path){
  if(textureCache.has(path))return textureCache.get(path);
- const assetURL=terrariaLocalAssetURL(path);if(!assetURL){const missing=Promise.resolve(null);textureCache.set(path,missing);return missing;}
+ const assetURL=terrariaResolvedAssetURL(path);if(!assetURL){const missing=Promise.resolve(null);textureCache.set(path,missing);return missing;}
  const p=new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>resolve(null);im.src=assetURL;});
  textureCache.set(path,p);return p;
 }
@@ -3614,7 +3619,8 @@ function applyTerrariaAssetsLabels(){
  document.getElementById("terrariaAssetsLabel").textContent=thai?"รูปภาพ Terraria ในเครื่อง":"Terraria textures";
  terrariaAssetsButton.textContent=thai?"เลือกโฟลเดอร์ Texture":"Load local textures";
  if(TERRARIA_LOCAL_ASSETS.size)setTerrariaAssetsStatus(TERRARIA_LOCAL_ASSETS.size.toLocaleString()+" local texture files ready. Stored on this device.","โหลดรูปภาพแล้ว "+TERRARIA_LOCAL_ASSETS.size.toLocaleString()+" ไฟล์ และเก็บไว้ในเบราว์เซอร์เครื่องนี้");
- else setTerrariaAssetsStatus("Images stay on this device. Nothing is uploaded.","รูปภาพอยู่ในเครื่องนี้เท่านั้น ไม่มีการอัปโหลด");
+ else if(window.TFA_STATIC_TERRARIA_ASSETS===true)setTerrariaAssetsStatus("Original Terraria game textures are loaded directly from the local project files.","โหลดรูปภาพต้นฉบับจากเกม Terraria จากไฟล์ในโปรเจกต์แล้ว");
+  else setTerrariaAssetsStatus("Images stay on this device. Nothing is uploaded.","รูปภาพอยู่ในเครื่องนี้เท่านั้น ไม่มีการอัปโหลด");
 }
 function openTerrariaAssetDB(){
  return new Promise((resolve,reject)=>{
