@@ -1,25 +1,36 @@
 # TFA Terra-Edit Web
 
-Public static release of TFA Terra-Edit for GitHub Pages.
+Public static release of TFA Terra-Edit, hosted on **Vercel Hobby ($0)** for personal, non-commercial use.
 
-This site runs the Go parser and exporter as WebAssembly inside your browser. Player-file contents are read into browser memory and are not uploaded to an application API.
+## Live deployment
 
-## Website
+Import this repository into Vercel:
 
-After GitHub Pages is enabled:
+https://vercel.com/new/import?repository-url=https%3A%2F%2Fgithub.com%2FGameCHTopFA%2FTFA-Terra-Edit-Web
 
-https://gamechtopfa.github.io/TFA-Terra-Edit-Web/
+Vercel project settings:
+- Framework Preset: Other
+- Root Directory: ./
+- Build Command: leave empty
+- Output Directory: ./
+- Install Command: leave empty
+- Production Branch: main
 
-## Files in this repository
+This repository is already a static build. Vercel only needs to publish the files in the repository root; no build server, database or paid compute is required.
 
-This repository contains only the generated static website: HTML, CSS, JavaScript, Go WebAssembly, the matching Go runtime, approved static assets, item metadata and third-party notices.
+## Runtime and privacy
 
-The original application source code, Go server source, tests, build scripts, backups, user .plr files and restricted Terraria textures remain in the separate private source repository:
+The Go parser and exporter run as WebAssembly inside the visitor's browser. Player-file bytes are read into browser memory and are not uploaded to an application API.
 
-https://github.com/GameCHTopFA/TFA-Terra-Edit
+## Source separation
 
-## Limitations
+- Private source: https://github.com/GameCHTopFA/TFA-Terra-Edit
+- Public website: https://github.com/GameCHTopFA/TFA-Terra-Edit-Web
 
-Terraria textures extracted from the game, the Andy Bold font and the Terrasavr-derived category data are intentionally excluded until their redistribution rights are verified. Some item icons and character preview layers may therefore be incomplete.
+The public repository contains only generated static files, WASM, the Go runtime, approved assets and third-party notices. Full Go source, tests, build scripts, backups and private .plr files remain in the private source repository.
+
+## Assets
+
+Terraria textures extracted from the game, Andy Bold and the Terrasavr-derived category data remain excluded until redistribution rights are confirmed. Some item icons and character preview layers may therefore be incomplete.
 
 See SECURITY.md, ASSETS_AND_LICENSING.md and THIRD_PARTY_NOTICES.md.
