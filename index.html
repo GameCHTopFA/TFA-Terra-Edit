@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="TFA Terra-Edit is a Terraria player file editor for character appearance, inventory, equipment and storage.">
+  <meta name="theme-color" content="#121212">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TFA Terra-Edit">
+  <meta property="og:description" content="Edit Terraria player files with TFA Terra-Edit.">
+  <title>TFA Terra-Edit — Terraria Player Editor</title>
+  <link rel="icon" type="image/png" href="assets/tfa-terra-edit-logo.png?v=20261202-logo">
+  <link rel="stylesheet" href="theme.css?v=20261211-theme-fonts-kanit-andy-v9">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><div class="logo"><img class="logo-image" src="assets/tfa-terra-edit-logo.png" alt="TFA Terra-Edit"></div><div><strong>TFA Terra-Edit</strong><small>Terraria Player Editor</small></div></div>
+    <div class="top-actions">
+      <span id="statusText" class="filelabel">TFA Terra-Edit · พร้อมใช้งาน</span>
+      <div class="web-settings-wrap"><button class="btn secondary web-settings-btn" id="webSettingsBtn" aria-expanded="false" title="Web settings">⚙ <span id="settingsButtonLabel">Settings</span></button><div class="web-settings-menu hidden" id="webSettingsMenu"><div class="web-settings-title" id="webSettingsTitle">Web Settings</div><label class="web-setting-row"><span id="languageLabel">Language</span><select id="webLanguage"><option value="en">English</option><option value="th">ไทย</option></select></label><label class="web-setting-row"><span id="themeLabel">Theme</span><select id="webTheme"><option value="dark">Dark</option><option value="light">Light</option><option value="terra">Terra</option></select></label></div></div>
+      <button class="btn secondary" id="openBtn">เปิด .plr</button>
+      <div class="file-actions-wrap" id="fileActionsWrap"><button class="btn primary file-actions-trigger" id="saveBtn" type="button" disabled aria-haspopup="menu" aria-expanded="false"><span id="fileActionsLabel">Export</span><svg class="file-actions-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"></path></svg></button><div class="file-actions-menu hidden" id="fileActionsMenu" role="menu"><button class="file-action-option" id="saveFileOption" type="button" role="menuitem">Save</button><button class="file-action-option" id="saveCopyFileOption" type="button" role="menuitem">Save &amp; Copy</button><button class="file-action-option" id="downloadFileOption" type="button" role="menuitem">Download</button></div></div>
+      <input id="fileInput" type="file" accept=".plr,.bak" hidden>
+    </div>
+  </header>
+  <div class="body">
+    <aside class="nav">
+      <div class="navtitle">EDITOR</div>
+      <button class="navbtn active" data-tab="character"><img class="nav-icon" src="assets/terraria/Items/Item_29.png" alt="" aria-hidden="true"><span>ตัวละคร</span></button>
+      <button class="navbtn" data-tab="inventory"><img class="nav-icon" src="assets/terraria/Items/Item_48.png" alt="" aria-hidden="true"><span>Inventory</span></button>
+      <button class="navbtn" data-tab="equipment"><img class="nav-icon" src="assets/terraria/Items/Item_89.png" alt="" aria-hidden="true"><span>Equipment</span></button>
+      <button class="navbtn" data-tab="banks"><img class="nav-icon" src="assets/terraria/Items/Item_87.png" alt="" aria-hidden="true"><span>Storage</span></button>
+      <div class="navbottom"><span class="statusdot"></span> ประมวลผลภายในเบราว์เซอร์</div>
+    </aside>
+    <main>
+      <div class="welcome" id="welcome">
+        <div class="welcomeicon"><img src="assets/tfa-terra-edit-logo.png" alt="TFA Terra-Edit"></div>
+        <h1>Terraria Player Editor</h1>
+        <p>แก้ไขข้อมูลตัวละคร จัดการไอเทม อุปกรณ์ และคลังเก็บของ<br>ไฟล์จะถูกประมวลผลภายในเบราว์เซอร์ของคุณ</p>
+        <button class="btn primary large" id="welcomeOpen">เปิดไฟล์ตัวละคร .plr</button>
+        <div class="hint">Save overwrites original · Save &amp; Copy creates .copy.plr or the next numbered copy generation · Download saves .edited.plr to Downloads</div>
+      </div>
+      <div class="editor hidden" id="editor">
+        <div class="pagehead"><div><h1 id="pageTitle">ตัวละคร</h1><p id="pageDesc">ข้อมูลพื้นฐานและค่าสถานะ</p></div><span class="chip" id="versionChip">PLAYER</span></div>
+        <div id="notice" class="notice hidden"></div>
+        <section id="panel"></section>
+      </div>
+    </main>
+    <aside class="right">
+      <div class="righthead">LIVE CHARACTER</div>
+      <div class="toolcard preview-card">
+        <div class="tooltitle">Player Preview <span id="previewStatus" class="preview-status">รอไฟล์</span></div>
+        <div class="preview-stage"><div class="preview-glow"></div><div class="preview-ground"></div><canvas id="playerCanvas" width="144" height="128" aria-label="Terraria character preview"></canvas></div>
+        <div class="preview-controls"><button class="icon-btn" id="previewSmaller" title="ย่อ">−</button><span id="previewZoom">400%</span><button class="icon-btn" id="previewLarger" title="ขยาย">+</button><button class="reset-btn" id="previewReset">รีเซ็ต</button></div>
+      </div>
+      <div class="toolcard"><div class="tooltitle">Character file</div><div class="toolbody"><span id="quickName">ไม่มีไฟล์</span><span id="quickSize" class="muted">—</span><span id="quickVersion" class="muted">—</span></div><button class="btn secondary full" id="reloadBtn" disabled>เปลี่ยนไฟล์</button></div>
+      <div class="toolcard safety"><div class="tooltitle">File Safety</div><div class="toolbody muted">Save overwrites the original · Save &amp; Copy creates .copy.plr or advances the numbered copy generation · Download saves .edited.plr to Downloads</div></div>
+    </aside>
+  </div>
+  <footer><span>TFA Terra-Edit</span><span>Browser Edition · Go WebAssembly</span></footer>
+</div>
+<div class="file-action-confirm-overlay hidden" id="fileActionConfirm" aria-hidden="true">
+  <div class="file-action-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="fileActionConfirmTitle" aria-describedby="fileActionConfirmMessage" tabindex="-1">
+    <div class="file-action-confirm-header">
+      <div class="file-action-confirm-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3.5 21 20H3L12 3.5Z"></path><path d="M12 9v5"></path><circle cx="12" cy="17" r=".8"></circle></svg></div>
+      <div class="file-action-confirm-copy">
+        <h2 id="fileActionConfirmTitle">Confirm action</h2>
+        <p id="fileActionConfirmMessage">Are you sure you want to continue?</p>
+      </div>
+    </div>
+    <div class="file-action-confirm-buttons">
+      <button class="btn secondary" id="cancelFileActionConfirm" type="button">Cancel</button>
+      <button class="btn primary" id="acceptFileActionConfirm" type="button">Confirm</button>
+    </div>
+  </div>
+</div>
+<script src="wasm_exec.js?v=go1.25.5" defer></script>
+<script src="app.js?v=20261212-github-pages-wasm-v2" defer></script>
+</body>
+</html>
